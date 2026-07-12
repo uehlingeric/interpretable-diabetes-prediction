@@ -23,7 +23,12 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.tree import DecisionTreeClassifier
 import xgboost as xgb
 from imblearn.over_sampling import SMOTE
-import shap
+
+try:
+    import shap
+    HAS_SHAP = True
+except ImportError:
+    HAS_SHAP = False
 
 
 # -------------- DATA LOADING FUNCTIONS --------------
@@ -530,12 +535,12 @@ def generate_shap_explanations(model, X, feature_names, sample_size=None):
     print(f"Generating SHAP values for {X_sample.shape[0]} samples...")
     
     if isinstance(model, xgb.XGBClassifier):
-        explainer = shap.Explainer(model, feature_names=feature_names)
+    if HAS_SHAP:         explainer = shap.Explainer(model, feature_names=feature_names)
     elif isinstance(model, (RandomForestClassifier, DecisionTreeClassifier)):
-        explainer = shap.TreeExplainer(model)
+    if HAS_SHAP:         explainer = shap.TreeExplainer(model)
     else:
-        background = shap.kmeans(X_sample, 10)
-        explainer = shap.KernelExplainer(model.predict_proba, background)
+    if HAS_SHAP:         background = shap.kmeans(X_sample, 10)
+    if HAS_SHAP:         explainer = shap.KernelExplainer(model.predict_proba, background)
     
     shap_values = explainer(X_sample)
     
@@ -562,7 +567,7 @@ def plot_shap_summary(shap_values, feature_names=None, plot_type="bar"):
     
     if plot_type in ["bar", "both"]:
         plt.figure(figsize=(12, 8))
-        shap.plots.bar(shap_values, show=False)
+    if HAS_SHAP:         shap.plots.bar(shap_values, show=False)
         plt.title("SHAP Feature Importance")
         plt.tight_layout()
         plt.show()
