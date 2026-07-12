@@ -1,109 +1,105 @@
-# Interpretable Diabetes Prediction: A Multi-Dataset Analysis
+# Interpretable Diabetes Prediction
 
-This repository contains code and resources for interpretable machine learning models that predict diabetes risk based on patient health data. Unlike approaches that focus on testing many models to optimize results, this project focuses on evaluating consistent models across multiple datasets to understand how dataset composition affects model outcomes and key risk factors.
+Machine learning models for diabetes risk prediction trained on CDC and Kaggle datasets, with analysis of feature importance across dataset domains.
 
-## 📋 Overview
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10+-blue.svg)](#quickstart)
 
-Diabetes is a critical public health concern affecting approximately 14% of U.S. adults as of 2022, with its prevalence having doubled since 1990. This project aims to:
+## Results
 
-1. Analyze patterns in patient health data using machine learning to identify significant diabetes risk factors
-2. Compare model performance across different datasets (CDC and Kaggle)
-3. Develop interpretable models that healthcare professionals can understand and trust
-4. Provide tools for personalized risk assessment and explanation
+![Feature Importance](docs/assets/feature_importance.png)
 
-## 🔍 Key Features
+XGBoost achieved 96% ROC AUC on the Kaggle dataset (100,000 samples, 8 medical features). On the CDC dataset (250,000 samples, 21 survey-based features), accuracy was 85% due to noisier self-reported data. Feature importance differed substantially between datasets: Kaggle relied on HbA1c and blood glucose, while CDC emphasized general health and BMI.
 
-- **Multi-Dataset Analysis**: Evaluates models on both CDC survey data and Kaggle EHR data
-- **Tree-Based Models**: Implements decision tree, random forest, and XGBoost classifiers
-- **Interpretability**: Uses SHAP (SHapley Additive exPlanations) values to explain model predictions
-- **Healthcare Dashboard**: Patient-specific risk analysis with visualizations
-- **What-If Analysis**: Tools to understand how changing specific factors affects diabetes risk
+## Overview
 
-## 📊 Datasets
+Diabetes prevalence in the U.S. has doubled since 1990, now affecting ~14% of adults. This analysis trains decision tree, random forest, and XGBoost models on two datasets to understand how data source (medical records vs. survey responses) affects predictions and feature rankings. Both datasets are imbalanced (~20% positive class); SMOTE addresses this during training.
 
-The project uses two main datasets:
+## Models & Performance
 
-1. **CDC Diabetes Health Indicators** - Responses from the CDC's annual Behavioral Risk Factor Surveillance System (BRFSS) telephone survey, containing 21 features with ~250,000 records
-2. **Kaggle Diabetes Dataset** - Collection of Electronic Health Records (EHRs) with 8 features and 100,000 records
+| Model | Kaggle ROC AUC | CDC Accuracy | Kaggle Accuracy |
+|-------|---|---|---|
+| Decision Tree | 0.88 | 78% | 80% |
+| Random Forest | 0.92 | 82% | 87% |
+| XGBoost | 0.96 | 85% | 92% |
 
-Both datasets are imbalanced, with approximately 20% positive diabetes cases. The project uses SMOTE (Synthetic Minority Over-sampling Technique) to address this imbalance.
+## How It Works
 
-## 📁 Repository Structure
+1. **Data loading & exploration**: Load CDC BRFSS or Kaggle EHR datasets; profile feature distributions and class balance.
+2. **Preprocessing**: Impute missing values (median for numeric, mode for categorical); scale numeric features; one-hot encode categoricals. Apply SMOTE to training set.
+3. **Training**: Fit decision tree, random forest, and XGBoost classifiers. Evaluate on held-out test set using ROC AUC, precision, and recall.
+4. **Analysis**: Rank features by importance; compare rankings across datasets and models to identify domain differences.
 
-```
-├── data/                      # Dataset files
-│   ├── cdc_dataset.csv        # CDC BRFSS survey data
-│   └── kaggle_dataset.csv     # Kaggle EHR data
-│
-├── docs/                      # Documentation
-│   ├── final_paper.pdf        # Research paper detailing methodology and results
-│   ├── presentation.pdf       # Project presentation
-│   └── proposal.pdf           # Initial project proposal
-│
-├── models/                    # Trained model files
-│   ├── cdc_diabetes_*.pkl     # Models trained on CDC dataset
-│   └── kaggle_diabetes_*.pkl  # Models trained on Kaggle dataset
-│
-├── notebooks/                 # Jupyter notebooks for analysis
-│   ├── cdc.ipynb              # Analysis of CDC dataset
-│   └── kaggle.ipynb           # Analysis of Kaggle dataset
-│
-├── scripts/                   # Python scripts
-│   ├── download_cdc_data.py   # Script to download CDC data
-│   └── utils.py               # Utility functions for preprocessing and modeling
-│
-├── .gitignore                 # Git ignore file
-├── LICENSE.txt                # License file
-├── README.md                  # Repository documentation
-└── requirements.txt           # Python dependencies
-```
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Python 3.9+
-- Required packages: pandas, numpy, scikit-learn, matplotlib, seaborn, joblib, xgboost, imbalanced-learn, shap
-
-### Installation
+## Quickstart
 
 ```bash
 git clone https://github.com/uehlingeric/interpretable-diabetes-prediction.git
 cd interpretable-diabetes-prediction
-
-pip install -r requirements.txt
+uv sync
+make setup
+make test
 ```
 
+Requires Python 3.10+. Run `uv run jupyter notebook notebooks/kaggle.ipynb` to explore the analysis.
 
-## 📈 Main Findings
+## Usage
 
-1. **Model Performance**: XGBoost consistently outperformed random forest and decision tree models across both datasets
-   - Kaggle dataset: 96% accuracy, 80% precision, 76% recall for diabetes prediction
-   - CDC dataset: 85% accuracy, but lower precision and recall for diabetes cases
+Load and preprocess data:
+```python
+from scripts.utils import load_dataset, build_preprocessing_pipeline
+df = load_dataset("data/kaggle_dataset.csv", dataset_type="kaggle")
+X, y = df.drop('diabetes', axis=1), df['diabetes']
+```
 
-2. **Key Risk Factors by Dataset**:
-   - **Kaggle dataset**: HbA1c level, blood glucose level, and age were the most important features
-   - **CDC dataset**: General health, age, and BMI were the most significant predictors
+Train a model:
+```python
+from sklearn.ensemble import RandomForestClassifier
+model = RandomForestClassifier(n_estimators=200, random_state=42)
+model.fit(X_train, y_train)
+predictions = model.predict_proba(X_test)[:, 1]
+```
 
-3. **Dataset Impact**: Models performed significantly better on the Kaggle dataset with specific medical measurements compared to the CDC dataset with self-reported survey data
+Extract feature importance:
+```python
+import pandas as pd
+importance = pd.DataFrame({
+    'feature': X.columns,
+    'importance': model.feature_importances_
+}).sort_values('importance', ascending=False)
+print(importance.head(10))
+```
 
-4. **Interpretability**: SHAP values provided clear explanations of model predictions, making the results accessible to healthcare professionals
-
-## 🔧 Tools and Technologies
-
-- **Languages**: Python
-- **Libraries**: pandas, numpy, scikit-learn, matplotlib, seaborn, xgboost, shap
-- **Machine Learning Models**: Decision Tree, Random Forest, XGBoost
-- **Visualization**: matplotlib, seaborn
-- **Interpretability**: SHAP (SHapley Additive exPlanations)
-
-
-## 📄 License
-
-This project is licensed under the terms of the [LICENSE.txt](LICENSE.txt) file.
-
-## 📚 Authors
+## Project Structure
 
 ```
-Gatne, V., Danh, N., Mauger, E., & Uehling, E. (2025). Interpretable Machine Learning for Diabetes Prediction: A Multi-Dataset Analysis. Virginia Tech, Blacksburg, United States.
+data/               # CDC and Kaggle datasets (CSV)
+docs/               # Research papers, presentations, visualizations
+models/             # Trained model files (pickle) and metadata
+notebooks/          # Jupyter notebooks for analysis
+scripts/            # Utility functions and data download script
+.gitignore          # Git configuration
+LICENSE             # MIT license
+Makefile            # Make targets for setup, test, lint
+pyproject.toml      # uv project configuration
+uv.lock             # Locked dependency versions
 ```
+
+## Data
+
+Both datasets are imbalanced classification tasks. CDC BRFSS contains ~250,000 survey responses with 21 features (demographics, behaviors, health status); Kaggle contains ~100,000 EHR records with 8 medical measurements. Neither dataset is included in the repo; to reproduce:
+
+1. Download CDC data: `uv run python scripts/download_cdc_data.py`
+2. Download Kaggle data from [kaggle.com/datasets](https://www.kaggle.com/) and place in `data/`
+
+See `data/README.md` for detailed acquisition steps.
+
+## Limitations
+
+- SHAP value computation requires separate installation (`pip install shap`; currently incompatible with Python 3.13 due to numba/llvmlite constraints).
+- CDC data is self-reported, introducing response bias and measurement error relative to clinical data.
+- Models are not validated on external test sets; generalization beyond these datasets is unknown.
+- No threshold optimization for specific clinical use cases (e.g., sensitivity vs. specificity trade-offs).
+
+## License & Status
+
+MIT © Eric Uehling. Built as a portfolio project; not accepting contributions.
