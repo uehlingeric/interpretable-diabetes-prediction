@@ -100,6 +100,6 @@ See `data/README.md` for detailed acquisition steps.
 - Models are not validated on external test sets; generalization beyond these datasets is unknown.
 - No threshold optimization for specific clinical use cases (e.g., sensitivity vs. specificity trade-offs).
 
-## License & Status
+## License
 
-MIT © Eric Uehling. Built as a portfolio project; not accepting contributions.
+MIT © Eric Uehling.
